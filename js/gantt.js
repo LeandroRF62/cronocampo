@@ -104,13 +104,16 @@ const Gantt = (() => {
     // Divide por vírgula e limpa espaços
     const terms = search ? search.split(',').map(x => x.trim()).filter(Boolean) : [];
     const showHidden = Store.getShowHidden();
+    const statusAtivo = _statusFilter.length > 0;
+    const passaStatus = t => !statusAtivo || _statusFilter.includes(t.status);
 
     // Build ordered row list
     const rows = [];
     groups.forEach(g => {
       if (g.hidden && !showHidden) return;
 
-      const gTasks = allTasks.filter(t => t.grupoId === g.id);
+      const gTasks = allTasks.filter(t => t.grupoId === g.id && passaStatus(t) && (showHidden || !t.hidden));
+      if (statusAtivo && !gTasks.length) return;
       const visible = !search || terms.some(term => g.nome.toLowerCase().includes(term)) ||
         gTasks.some(t => matchesSearch(t, terms));
       if (!visible) return;
@@ -118,9 +121,8 @@ const Gantt = (() => {
       rows.push({ type:'group', data:g, hidden:!!g.hidden });
 
       const groupNameMatch = search && terms.some(term => g.nome.toLowerCase().includes(term));
-      if (!g.collapsed || search) {
+      if (!g.collapsed || search || statusAtivo) {
         gTasks
-          .filter(t => showHidden || !t.hidden)
           .filter(t => groupNameMatch || !search || matchesSearch(t, terms))
           .forEach(t => rows.push({ type:'task', data:t, groupColor: g.cor, hidden:!!t.hidden }));
       }
@@ -129,6 +131,7 @@ const Gantt = (() => {
     allTasks
       .filter(t => !t.grupoId)
       .filter(t => showHidden || !t.hidden)
+      .filter(passaStatus)
       .filter(t => !search || matchesSearch(t, terms))
       .forEach(t => rows.push({ type:'task', data:t, groupColor: null, hidden:!!t.hidden }));
 
@@ -961,11 +964,14 @@ function renderChartBody(rows, vStart, numDays, today) {
     $('btnExpandAll')?.addEventListener('click',   () => { Store.expandAll();   refresh(); });
   }
 
+  let _statusFilter = [];
+  function setStatusFilter(arr) { _statusFilter = Array.isArray(arr) ? arr.slice() : []; }
+
   function refresh(searchFilter) {
     render(searchFilter !== undefined ? searchFilter : ($('ganttSearch')?.value || ''));
   }
 
-  return { init, refresh };
+  return { init, refresh, setStatusFilter };
 
 })();
 
