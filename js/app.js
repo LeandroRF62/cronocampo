@@ -184,17 +184,35 @@ function initImportExport() {
     document.getElementById('fileInputJson')?.click();
   });
 
-  document.getElementById('btnShowHidden')?.addEventListener('click', () => {
-    const newVal = !Store.getShowHidden();
-    Store.setShowHidden(newVal);
-    const btn = document.getElementById('btnShowHidden');
-    if (btn) {
-      btn.classList.toggle('btn-active-hidden', newVal);
-      btn.innerHTML = newVal
-        ? '<i class="fas fa-eye-slash"></i> Ocultar Ocultos'
-        : '<i class="fas fa-eye"></i> Mostrar Ocultos';
-    }
+  // ── Menu Exibir: ocultos + filtro por status no Gantt ──
+  const _exibMenu = document.getElementById('exibMenu');
+  const _exibBtn  = document.getElementById('btnShowHidden');
+  const _fecharExib = () => { if (_exibMenu) _exibMenu.style.display = 'none'; };
+  _exibBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (_exibMenu) _exibMenu.style.display = _exibMenu.style.display === 'none' ? 'block' : 'none';
+  });
+  document.addEventListener('click', _fecharExib);
+  _exibMenu?.addEventListener('click', (e) => e.stopPropagation());
+
+  const _aplicarExib = () => {
+    const ocultos = !!document.getElementById('exibOcultos')?.checked;
+    const status  = [...document.querySelectorAll('.exib-status:checked')].map(c => c.value);
+    Store.setShowHidden(ocultos);
+    Gantt.setStatusFilter(status);
+    const ativos = (ocultos ? 1 : 0) + status.length;
+    const lbl = document.getElementById('exibLabel');
+    if (lbl) lbl.textContent = status.length === 1 && !ocultos ? status[0]
+                             : ativos ? `Exibir (${ativos})` : 'Exibir';
+    _exibBtn?.classList.toggle('btn-active-hidden', ativos > 0);
     Gantt.refresh();
+  };
+  document.getElementById('exibOcultos')?.addEventListener('change', _aplicarExib);
+  document.querySelectorAll('.exib-status').forEach(c => c.addEventListener('change', _aplicarExib));
+  document.getElementById('exibLimpar')?.addEventListener('click', () => {
+    document.getElementById('exibOcultos').checked = false;
+    document.querySelectorAll('.exib-status').forEach(c => c.checked = false);
+    _aplicarExib();
   });
 }
 
