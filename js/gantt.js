@@ -103,8 +103,9 @@ const Gantt = (() => {
 
     // Divide por vírgula e limpa espaços
     const terms = search ? search.split(',').map(x => x.trim()).filter(Boolean) : [];
-    const showHidden = Store.getShowHidden();
     const statusAtivo = _statusFilter.length > 0;
+    // Com filtro de status ativo, itens ocultos também aparecem
+    const showHidden = Store.getShowHidden() || statusAtivo;
     const passaStatus = t => !statusAtivo || _statusFilter.includes(t.status);
 
     // Build ordered row list
