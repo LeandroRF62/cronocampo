@@ -2654,19 +2654,26 @@ function renderDetalhesList() {
     return;
   }
   container.innerHTML = _currentDetalhes.map((d, i) => `
-    <div style="display:flex;gap:6px;align-items:center">
+    <div style="display:flex;gap:6px;align-items:flex-start">
       <input type="text" value="${escHtml(d.data)}" placeholder="Data / Per\u00edodo (ex: 20/04/26)"
         style="flex:1;padding:6px 8px;border:1px solid #e0e0e0;border-radius:5px;font-size:12px"
         data-field="data" data-idx="${i}"/>
-      <input type="text" value="${escHtml(d.descricao)}" placeholder="Descri\u00e7\u00e3o da atividade"
-        style="flex:2;padding:6px 8px;border:1px solid #e0e0e0;border-radius:5px;font-size:12px"
-        data-field="descricao" data-idx="${i}"/>
+      <textarea rows="1" placeholder="Descri\u00e7\u00e3o da atividade (Enter para nova linha)"
+        style="flex:2;padding:6px 8px;border:1px solid #e0e0e0;border-radius:5px;font-size:12px;font-family:inherit;line-height:1.4;resize:vertical;overflow:hidden;min-height:30px"
+        data-field="descricao" data-idx="${i}">${escHtml(d.descricao)}</textarea>
       <button type="button" style="padding:5px 8px;border:1px solid #ffcdd2;background:#ffebee;color:#c62828;border-radius:5px;cursor:pointer;font-size:11px;flex-shrink:0" data-rm="${i}">\u2715</button>
     </div>
   `).join('');
-  container.querySelectorAll('input[data-field]').forEach(inp => {
+  const _autoAltura = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
+  container.querySelectorAll('[data-field]').forEach(inp => {
+    if (inp.tagName === 'TEXTAREA') {
+      _autoAltura(inp);
+      // Enter quebra linha dentro da descrição sem disparar outros atalhos do modal
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') e.stopPropagation(); });
+    }
     inp.addEventListener('input', () => {
       _currentDetalhes[parseInt(inp.dataset.idx)][inp.dataset.field] = inp.value;
+      if (inp.tagName === 'TEXTAREA') _autoAltura(inp);
     });
   });
   container.querySelectorAll('[data-rm]').forEach(btn => {
@@ -2705,7 +2712,7 @@ async function gerarCronogramaDetalhado() {
   const linhasHtml=_currentDetalhes.map((d,i)=>
     `<tr style="background:${i%2===0?'#fff':'#f9f9f9'}">
       <td style="padding:9px 14px;border:1px solid #e0e0e0;font-size:12px;text-align:center;white-space:nowrap;width:28%">${escHtml(d.data)}</td>
-      <td style="padding:9px 14px;border:1px solid #e0e0e0;font-size:12px">${escHtml(d.descricao)}</td>
+      <td style="padding:9px 14px;border:1px solid #e0e0e0;font-size:12px;line-height:1.7;white-space:pre-line">${escHtml(d.descricao)}</td>
     </tr>`
   ).join('');
 
